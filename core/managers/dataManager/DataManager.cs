@@ -125,7 +125,7 @@ namespace SilkTouch.Managers.Data
 
         protected virtual void OnAfterLoading()
         {
-            dynamicData.GameData.AfterLoadingData();
+            dynamicData.GameData?.AfterLoadingData();
         }
 
         private void SaveDynamicData()

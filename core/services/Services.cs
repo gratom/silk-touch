@@ -40,6 +40,7 @@ namespace SilkTouch.Managers
             catch (Exception e)
             {
                 Debug.LogError($"[Services] Critical error during parallel initialization: {e.Message}");
+                Debug.LogException(e);
                 throw;
             }
 
@@ -56,6 +57,7 @@ namespace SilkTouch.Managers
             catch (Exception e)
             {
                 Debug.LogWarning($"[Services] {manager.GetType().Name} initialization failed. Error: {e.Message}");
+                Debug.LogException(e);
 
                 if (container.fakeManager != null)
                 {
