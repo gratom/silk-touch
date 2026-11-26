@@ -228,6 +228,7 @@ namespace SilkTouch.EditorScripts
 
         private void OpenManagersFolder()
         {
+#if UNITASK
             if (!Directory.Exists(PREFAB_FOLDER))
             {
                 Directory.CreateDirectory(PREFAB_FOLDER);
@@ -245,6 +246,7 @@ namespace SilkTouch.EditorScripts
                 Selection.activeObject = folderObj;
                 EditorGUIUtility.PingObject(folderObj);
             }
+#endif
         }
 
         private void SelectPrefab(string path)
