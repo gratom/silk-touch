@@ -18,7 +18,8 @@ namespace SilkTouch.Localization
     [CreateAssetMenu(fileName = "LocalizationData", menuName = "Scriptables/Localization data", order = 51)]
     public class LocalizationData : ScriptableObject
     {
-        private const string DEFAULT_DIRECTORY = "Assets/scriptables/localization/";
+        private const string DEFAULT_DIRECTORY = "Assets/scriptables/";
+        private const string DEFAULT_FILE_NAME = "LocalizationData.asset";
 
         [SerializeField] private string GOOGLE_DOC_ID = "1YaDRsIEhovENQ4Qn4r-Q7OQaxffOLSkux7_1SKeGu4g";
         [SerializeField] private string GOOGLE_SHEET_ID = "0";
@@ -62,7 +63,7 @@ namespace SilkTouch.Localization
         {
             if (!CreateLocalizationDataValidation()) //asset exist
             {
-                string filePath = DEFAULT_DIRECTORY + "MainLocalizationData.asset";
+                string filePath = DEFAULT_DIRECTORY + DEFAULT_FILE_NAME;
                 LocalizationData data = AssetDatabase.LoadAssetAtPath<LocalizationData>(filePath);
                 return !string.IsNullOrEmpty(data.GOOGLE_DOC_ID);
             }
@@ -72,7 +73,7 @@ namespace SilkTouch.Localization
         [MenuItem("Localization/Open Google Sheet")]
         public static void OpenGoogleSheetInBrowserStatic()
         {
-            string filePath = DEFAULT_DIRECTORY + "MainLocalizationData.asset";
+            string filePath = DEFAULT_DIRECTORY + DEFAULT_FILE_NAME;
             LocalizationData data = AssetDatabase.LoadAssetAtPath<LocalizationData>(filePath);
             data.OpenGoogleSheetInBrowser();
         }
@@ -105,7 +106,7 @@ namespace SilkTouch.Localization
         [MenuItem("Localization/Create main Asset", true)]
         public static bool CreateLocalizationDataValidation()
         {
-            string filePath = DEFAULT_DIRECTORY + "MainLocalizationData.asset";
+            string filePath = DEFAULT_DIRECTORY + DEFAULT_FILE_NAME;
             LocalizationData data = AssetDatabase.LoadAssetAtPath<LocalizationData>(filePath);
             return data == null;
         }
@@ -120,8 +121,7 @@ namespace SilkTouch.Localization
             }
 
             // Generate a unique filename
-            string fileName = "MainLocalizationData.asset";
-            string filePath = AssetDatabase.GenerateUniqueAssetPath(DEFAULT_DIRECTORY + fileName);
+            string filePath = AssetDatabase.GenerateUniqueAssetPath(DEFAULT_DIRECTORY + DEFAULT_FILE_NAME);
 
             // Create a new instance of the ScriptableObject
             LocalizationData newData = CreateInstance<LocalizationData>();
@@ -137,7 +137,7 @@ namespace SilkTouch.Localization
         [MenuItem("Localization/Show main Asset")]
         public static void ShowLocalizationData()
         {
-            string filePath = DEFAULT_DIRECTORY + "MainLocalizationData.asset";
+            string filePath = DEFAULT_DIRECTORY + DEFAULT_FILE_NAME;
             LocalizationData data = AssetDatabase.LoadAssetAtPath<LocalizationData>(filePath);
 
             if (data != null)

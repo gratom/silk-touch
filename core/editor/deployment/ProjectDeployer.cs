@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Compilation;
 using UnityEngine;
 
 namespace SilkTouch.Tools.ProjectDeployment
@@ -45,10 +46,27 @@ namespace SilkTouch.Tools.ProjectDeployment
                 created.Add(targetRelativePath);
             }
 
-            AssetDatabase.Refresh();
-
             LogResult(created, skipped);
             ShowResultDialog(created, skipped);
+
+            AssetDatabase.Refresh();
+
+            // Newly copied scripts (StaticData, DataManager, MainManager, ...) must finish compiling
+            // before we can reflect over their concrete types to create and wire the scriptable assets.
+            if (created.Count > 0 || EditorApplication.isCompiling)
+            {
+                CompilationPipeline.compilationFinished += OnCompiledAfterDeploy;
+            }
+            else
+            {
+                ProjectScriptablesDeployer.DeployScriptablesAndPrefabs();
+            }
+        }
+
+        private static void OnCompiledAfterDeploy(object context)
+        {
+            CompilationPipeline.compilationFinished -= OnCompiledAfterDeploy;
+            ProjectScriptablesDeployer.DeployScriptablesAndPrefabs();
         }
 
         private static string FindTemplatesRoot()

@@ -1,5 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
+﻿using System.Threading.Tasks;
 using UnityEngine;
 
 namespace SilkTouch.Boot
@@ -16,10 +15,10 @@ namespace SilkTouch.Boot
 
         #region Unity functions
 
-        private void Start()
+        private async void Start()
         {
             PreBootProjectSettings();
-            ManagersCreating();
+            await BootSequence();
         }
 
         private void PreBootProjectSettings()
@@ -31,21 +30,21 @@ namespace SilkTouch.Boot
 
         #region private functions
 
-        private void ManagersCreating()
+        private async Task BootSequence()
         {
-#pragma warning disable
-            Services.InitAppWith(bootSetting.ManagerContainers);
-#pragma warning restore
-            StartCoroutine(Loading());
-        }
+            Task initTask = Services.InitAppWith(bootSetting.ManagerContainers);
+            Task minTimeTask = Task.Delay(Mathf.Max(0, Mathf.RoundToInt(bootSetting.BootTime * 1000f)));
+            await Task.WhenAll(initTask, minTimeTask);
 
-        private IEnumerator Loading()
-        {
-            yield return new WaitForSeconds(bootSetting.BootTime);
+            // Managers finish their own Init() the moment InitAppWith's task completes, but give
+            // Unity a couple of frames of margin before handing off to the just-initialized services.
+            await Task.Yield();
+            await Task.Yield();
+
             if (bootSetting.NextSceneIndex == 0)
             {
                 Debug.Log("Next scene after boot is null, please, check the boot settings.");
-                yield break;
+                return;
             }
 
             SceneLoader.LoadScene(bootSetting.NextSceneIndex, () => Services.GetManager<IMainManager>().EntryPoint());
