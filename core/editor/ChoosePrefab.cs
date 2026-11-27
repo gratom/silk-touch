@@ -178,18 +178,15 @@ namespace SilkTouch.EditorScripts
             using (new EditorGUILayout.HorizontalScope())
             {
                 Rect iconStatusRect = GUILayoutUtility.GetRect(20, LINE_HEIGHT, GUILayout.Width(20));
-                if (data.HasPrefab)
-                {
-                    string color = data.IsInBoot ? "#32CD32" : "#FF6E11"; // LimeGreen : Gold
-                    string label = $"<color={color}>\u25CF</color>";
+                string color = !data.HasPrefab ? "#FF3B30" : (data.IsInBoot ? "#32CD32" : "#FF6E11"); // Red : LimeGreen : Gold
+                string label = $"<color={color}>\u25CF</color>";
 
-                    GUIStyle statusStyle = new GUIStyle(EditorStyles.label) { richText = true, alignment = TextAnchor.MiddleCenter };
-                    GUI.Label(iconStatusRect, label, statusStyle);
-                }
+                GUIStyle statusStyle = new GUIStyle(EditorStyles.label) { richText = true, alignment = TextAnchor.MiddleCenter };
+                GUI.Label(iconStatusRect, label, statusStyle);
 
                 //select button
                 GUI.enabled = data.HasPrefab;
-                if (GUILayout.Button(data.Type.Name, GUILayout.Width(WIDTH * 0.48f)))
+                if (GUILayout.Button(data.Type.Name, GUILayout.Width(WIDTH * 0.42f)))
                 {
                     SelectPrefab(data.PrefabPath);
                     Close();
@@ -203,13 +200,60 @@ namespace SilkTouch.EditorScripts
 
                 // create button
                 GUI.enabled = !data.HasPrefab;
-                if (GUILayout.Button("Create Prefab", GUILayout.Width(WIDTH * 0.3f)))
+                if (GUILayout.Button("Create", GUILayout.Width(WIDTH * 0.17f)))
                 {
                     ManagerInstanceCreator.CreateFromType(data.Type);
                     RefreshManagersList();
                 }
                 GUI.enabled = true;
+
+                // autolink button \u2014 adds the found prefab into BootSettings as the
+                // functional manager, no need to open BootSettings and drag it in
+                GUI.enabled = data.HasPrefab && !data.IsInBoot;
+                if (GUILayout.Button("AutoLink", GUILayout.Width(WIDTH * 0.17f)))
+                {
+                    AutoLinkPrefab(data);
+                }
+                GUI.enabled = true;
             }
+        }
+
+        private static void AutoLinkPrefab(ManagerData data)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(data.PrefabPath);
+            BaseManager component = prefab != null ? prefab.GetComponentInChildren<BaseManager>(true) : null;
+            if (component == null)
+            {
+                return;
+            }
+
+            BootSettings boot = AssetDatabase.LoadAssetAtPath<BootSettings>(BOOT_SETTINGS_PATH);
+            if (boot == null)
+            {
+                Debug.LogWarning($"BootSettings not found at {BOOT_SETTINGS_PATH}");
+                return;
+            }
+
+            bool alreadyLinked = boot.ManagerContainers != null &&
+                boot.ManagerContainers.Any(c => c.functionalManager == component || c.fakeManager == component);
+            if (alreadyLinked)
+            {
+                return;
+            }
+
+            SerializedObject serializedBoot = new SerializedObject(boot);
+            SerializedProperty containersProp = serializedBoot.FindProperty("managerContainers");
+            int newIndex = containersProp.arraySize;
+            containersProp.arraySize++;
+
+            SerializedProperty element = containersProp.GetArrayElementAtIndex(newIndex);
+            element.FindPropertyRelative("functionalManager").objectReferenceValue = component;
+            element.FindPropertyRelative("fakeManager").objectReferenceValue = null;
+
+            serializedBoot.ApplyModifiedProperties();
+            AssetDatabase.SaveAssets();
+
+            RefreshManagersList();
         }
 
         private void SelectBootSettings()

@@ -26,23 +26,47 @@ namespace SilkTouch.Tools.UIChecker
                 return;
             }
 
-            Graphic[] graphics = selected.GetComponentsInChildren<Graphic>(true);
-            foreach (Graphic g in graphics)
-            {
-                if (g.raycastTarget)
-                {
-                    g.raycastTarget = false;
-                    EditorUtility.SetDirty(g);
-                }
-            }
-            Debug.Log("[RTCheck] Disabled raycastTargets on " + graphics.Length + " elements.");
+            DisableRaycastsIn(selected);
         }
 
         [MenuItem("GameObject/Disable all raycastTargets here", true)]
         private static bool ValidateDisableAllRaycastTargets()
         {
             GameObject selected = Selection.activeGameObject;
-            return selected != null && selected.GetComponentInChildren<Graphic>(true) != null;
+            return selected != null && HasAnyRaycastIssueInChildren(selected);
+        }
+
+        /// <summary>
+        /// Disables raycastTarget on every Graphic under root (inclusive) that doesn't own an event handler.
+        /// Shared by the GameObject context menu item and the Inspector header button.
+        /// </summary>
+        public static int DisableRaycastsIn(GameObject root)
+        {
+            Graphic[] graphics = root.GetComponentsInChildren<Graphic>(true);
+            int disabledCount = 0;
+            foreach (Graphic g in graphics)
+            {
+                if (g.raycastTarget)
+                {
+                    g.raycastTarget = false;
+                    EditorUtility.SetDirty(g);
+                    disabledCount++;
+                }
+            }
+            Debug.Log("[RTCheck] Disabled raycastTargets on " + disabledCount + " elements.");
+            return disabledCount;
+        }
+
+        public static bool IsRaycastIssue(GameObject go)
+        {
+            Graphic g = go.GetComponent<Graphic>();
+            return g != null && g.raycastTarget && !HasAnyEventHandler(go);
+        }
+
+        public static bool HasAnyRaycastIssueInChildren(GameObject root)
+        {
+            return root.GetComponentsInChildren<Graphic>(true)
+                .Any(g => g.raycastTarget && !HasAnyEventHandler(g.gameObject));
         }
 
         [MenuItem("Tools/Editors/Open RT Checker", false, 1000)]
@@ -159,7 +183,7 @@ namespace SilkTouch.Tools.UIChecker
             }
         }
 
-        private static bool HasAnyEventHandler(GameObject go)
+        public static bool HasAnyEventHandler(GameObject go)
         {
             return go.GetComponent<Button>() != null ||
                    go.GetComponent<Toggle>() != null ||
