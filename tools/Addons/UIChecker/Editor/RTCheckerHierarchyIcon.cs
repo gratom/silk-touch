@@ -49,16 +49,36 @@ namespace SilkTouch.Tools.UIChecker
             {
                 s_TagStyle = new GUIStyle(EditorStyles.miniLabel)
                 {
-                    alignment = TextAnchor.MiddleRight,
+                    alignment = TextAnchor.MiddleCenter,
                     fontStyle = FontStyle.Bold,
+                    padding = new RectOffset(0, 0, 0, 0),
+                    margin = new RectOffset(0, 0, 0, 0),
                 };
-                s_TagStyle.normal.textColor = new Color(1f, 0.55f, 0.1f);
+                s_TagStyle.normal.textColor = new Color(0.12f, 0.12f, 0.12f);
+                s_TagStyle.hover.textColor = Color.black;
+                s_TagStyle.active.textColor = Color.white;
             }
 
-            // Unity draws its own row icons (visibility/pickable toggles) after this callback and
-            // overwrites anything drawn in roughly the last ~35px, so sit just to the left of that.
-            Rect tagRect = new Rect(selectionRect.xMax - 56, selectionRect.y, 20, selectionRect.height);
-            GUI.Label(tagRect, new GUIContent("RT", "Enabled raycastTarget without an event handler (RT Checker)"), s_TagStyle);
+            // Old Hierarchy: the row rect runs to the window's right edge, where only the prefab
+            // overrides arrow (~16px) lives. The Name label is already drawn when this callback runs,
+            // so a transparent label here just mixes with long names — draw an opaque badge instead,
+            // it covers the tail of the name cleanly.
+            const float width = 22f;
+            const float rightReserve = 18f;
+            Rect tagRect = new Rect(selectionRect.xMax - rightReserve - width, selectionRect.y + 1,
+                width, selectionRect.height - 2);
+
+            bool hover = tagRect.Contains(Event.current.mousePosition);
+            EditorGUI.DrawRect(tagRect, hover ? new Color(1f, 0.68f, 0.3f) : new Color(1f, 0.55f, 0.1f));
+
+            // A real button (the old version was a GUI.Label, so clicks did nothing). It uses the
+            // mouse event before the tree view handles it, so the row is not selected by the click.
+            if (GUI.Button(tagRect, new GUIContent("RT", "Enabled raycastTarget without an event handler — click to disable (RT Checker)"), s_TagStyle))
+            {
+                RaycastTargetChecker.DisableRaycastsIn(go);
+                EditorApplication.RepaintHierarchyWindow();
+                GUIUtility.ExitGUI();
+            }
         }
     }
 }
