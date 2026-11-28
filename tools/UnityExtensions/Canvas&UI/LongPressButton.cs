@@ -12,7 +12,7 @@ namespace SilkTouch.Tools
         [SerializeField] private bool interactable;
         [SerializeField] private Color enabledColor;
         [SerializeField] private Color disabledColor;
-        [SerializeField] private Text text;
+        [SerializeField] private Graphic text;
 
         public bool Interactable
         {
