@@ -5,6 +5,11 @@ using UnityEngine;
 
 namespace SilkTouch.Tools.UIChecker
 {
+    // This only covers the legacy per-row IMGUI hook, which works on the old Hierarchy renderer but
+    // is a silent no-op under Unity 6.6's new Unity.Hierarchy-based window. The new-Hierarchy overlay
+    // icon lives in RTCheckerHierarchyIconNew.cs.txt, generated on demand by
+    // RTCheckerHierarchyModuleGate only while the optional "Hierarchy" built-in package is enabled —
+    // see that file for why this couldn't just be a #if.
     [InitializeOnLoad]
     public static class RTCheckerHierarchyIcon
     {
@@ -50,7 +55,9 @@ namespace SilkTouch.Tools.UIChecker
                 s_TagStyle.normal.textColor = new Color(1f, 0.55f, 0.1f);
             }
 
-            Rect tagRect = new Rect(selectionRect.xMax - 20, selectionRect.y, 18, selectionRect.height);
+            // Unity draws its own row icons (visibility/pickable toggles) after this callback and
+            // overwrites anything drawn in roughly the last ~35px, so sit just to the left of that.
+            Rect tagRect = new Rect(selectionRect.xMax - 56, selectionRect.y, 20, selectionRect.height);
             GUI.Label(tagRect, new GUIContent("RT", "Enabled raycastTarget without an event handler (RT Checker)"), s_TagStyle);
         }
     }
