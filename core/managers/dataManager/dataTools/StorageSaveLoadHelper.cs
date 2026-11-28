@@ -41,9 +41,16 @@ namespace SilkTouch.Managers.Data
 
         #region private funtions
 
+        /// <summary>Full path of an app-folder storage entry ("dynamicData/saves" -> ".../Standart_Saves/dynamicData/saves").</summary>
+        public static string AppFolderFullPath(string path)
+        {
+            return SaverLoaderModule.StandardSavesPath + "/" + path.TrimStart('/');
+        }
+
+        // Atomic write + previous version kept as ".bak". Throws on failure: the caller (DataManager) reports it.
         private static void SaveInAppFolder(string path, string data)
         {
-            SaverLoaderModule.SaveMyDataToFile(path, data);
+            SaverLoaderModule.WriteAtomic(AppFolderFullPath(path), data, keepBackup: true);
         }
 
         private static void SaveInPlayerPrefs(string path, string data)
@@ -71,9 +78,20 @@ namespace SilkTouch.Managers.Data
             }
         }
 
+        // "" only when nothing was ever saved; anything unreadable throws, so it can't be mistaken for "no data"
+        // (that used to replace the real save with default data on the next save).
         private static string LoadFromAppFolder(string path)
         {
-            return SaverLoaderModule.LoadMyDataFrom(SaverLoaderModule.StandardSavesPath + "/" + path);
+            string fullPath = AppFolderFullPath(path);
+            switch (SaverLoaderModule.TryReadAll(fullPath, out string data, out string error))
+            {
+                case FileReadStatus.Ok:
+                    return data;
+                case FileReadStatus.Missing:
+                    return "";
+                default:
+                    throw new DataLoadException(fullPath, error);
+            }
         }
 
         private static string LoadFromPlayerPrefs(string path)

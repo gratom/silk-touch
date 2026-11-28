@@ -16,10 +16,33 @@ namespace SilkTouch.Managers.Data
     using Localization;
     using Helper = StorageSaveLoadHelper;
 
+    public enum DataLoadState
+    {
+        NotLoaded,
+
+        /// <summary>Loaded from disk, or nothing was saved yet (first run): safe to use and to save.</summary>
+        Loaded,
+
+        /// <summary>Saved data exists but couldn't be read. Saving is blocked so the file stays as it is.</summary>
+        Failed
+    }
+
     public interface IDataManager : IBaseManager
     {
         IStaticData StaticData { get; }
         IDynamicData DynamicData { get; }
+
+        DataLoadState LoadState { get; }
+
+        /// <summary>Why loading failed (with the file path), when <see cref="LoadState"/> is Failed.</summary>
+        string LoadError { get; }
+
+        /// <summary>Raised when a save throws (disk full, IO error...). The previous file is untouched in that case.</summary>
+        event Action<Exception> SaveFailed;
+
+        /// <summary>Saves now. False if saving is blocked (data not loaded) or failed.</summary>
+        bool TrySaveData();
+
         void ForceSaveData();
     }
 
@@ -77,21 +100,48 @@ namespace SilkTouch.Managers.Data
         }
 #endif
 
+        public DataLoadState LoadState { get; private set; } = DataLoadState.NotLoaded;
+
+        public string LoadError { get; private set; }
+
+        public event Action<Exception> SaveFailed;
+
         public void ForceSaveData()
         {
-            SaveDynamicData();
+            TrySaveData();
+        }
+
+        public bool TrySaveData()
+        {
+            if (LoadState != DataLoadState.Loaded)
+            {
+                Debug.LogWarning($"[Data] Save skipped: data is {LoadState}, the saved files are left untouched.");
+                return false;
+            }
+
+            try
+            {
+                SaveDynamicData();
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[Data] Save failed, previous save is kept: {e}");
+                SaveFailed?.Invoke(e);
+                return false;
+            }
         }
 
         private void OnApplicationQuit()
         {
-            SaveDynamicData();
+            TrySaveData();
         }
 
         private void OnApplicationPause(bool pause)
         {
             if (pause)
             {
-                SaveDynamicData();
+                TrySaveData();
             }
         }
 
@@ -105,7 +155,18 @@ namespace SilkTouch.Managers.Data
         {
             if (!IsInit)
             {
-                LoadDynamicData();
+                try
+                {
+                    LoadDynamicData();
+                    LoadState = DataLoadState.Loaded;
+                }
+                catch (Exception e)
+                {
+                    // Not rethrown: boot goes on so the main manager can show the problem instead of a dead screen.
+                    LoadState = DataLoadState.Failed;
+                    LoadError = e is DataLoadException ? e.Message : $"Saved data is corrupt ({e.GetType().Name}: {e.Message})";
+                    Debug.LogError($"[Data] Loading failed, saving is blocked: {e}");
+                }
                 staticData.LocalizationData.InitDictionary();
             }
 
@@ -120,7 +181,7 @@ namespace SilkTouch.Managers.Data
 
         protected virtual void OnBeforeSave()
         {
-            dynamicData.GameData.BeforeSaveData();
+            dynamicData.GameData?.BeforeSaveData();
         }
 
         protected virtual void OnAfterLoading()
