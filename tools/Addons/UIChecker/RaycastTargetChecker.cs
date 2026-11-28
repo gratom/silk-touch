@@ -154,26 +154,14 @@ namespace SilkTouch.Tools.UIChecker
             }
             Graphic[] allGraphics = root.GetComponentsInChildren<Graphic>(true);
 
-            foreach (Graphic graphic in allGraphics.Where(g => !HasAnyEventHandler(g.gameObject)))
+            // Read-only on purpose: this runs on prefab open / prefab saving / scene saving / editor focus.
+            // It used to tag object names with "(-RT⚠️)" + SetDirty, which modified the asset from inside
+            // those callbacks (even while the prefab was being saved) and kicked off auto-save + reimport
+            // of the open prefab; on a big legacy-Text UI prefab that ended in a native editor crash in
+            // TextGenerator. Problems are shown by the window / overlay / hierarchy badge instead.
+            foreach (Graphic graphic in allGraphics.Where(g => g.raycastTarget && !HasAnyEventHandler(g.gameObject)))
             {
-                bool isTarget = graphic.raycastTarget;
-                bool hasTag = graphic.name.EndsWith("(-RT⚠️)");
-
-                if (isTarget && !hasTag)
-                {
-                    graphic.name += "(-RT⚠️)";
-                    EditorUtility.SetDirty(graphic.gameObject);
-                }
-                else if (!isTarget && hasTag)
-                {
-                    graphic.name = graphic.name.Replace("(-RT⚠️)", "").Trim();
-                    EditorUtility.SetDirty(graphic.gameObject);
-                }
-
-                if (isTarget)
-                {
-                    potentiallyProblematic.Add(graphic);
-                }
+                potentiallyProblematic.Add(graphic);
             }
             if (potentiallyProblematic.Count > 0)
             {
