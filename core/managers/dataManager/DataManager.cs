@@ -207,7 +207,24 @@ namespace SilkTouch.Managers.Data
             }
         }
 
-        private static void MakeDifferentSave<T>(string currentPath, FieldInfo field, T data)
+        /// <summary>
+        /// Turns one [Storage] field value (game data, settings...) into the string that is written to its storage.
+        /// Default: JsonUtility. Override to use another serializer for some types (e.g. a code-generated one for
+        /// data with reactive fields, which JsonUtility silently drops). Must stay symmetric with
+        /// <see cref="DeserializeStorageValue"/>.
+        /// </summary>
+        protected virtual string SerializeStorageValue(Type fieldType, object value)
+        {
+            return JsonUtility.ToJson(value);
+        }
+
+        /// <summary>Reverse of <see cref="SerializeStorageValue"/>. Throw on invalid content: it is reported as a failed load.</summary>
+        protected virtual object DeserializeStorageValue(Type fieldType, string serialized)
+        {
+            return JsonUtility.FromJson(serialized, fieldType);
+        }
+
+        private void MakeDifferentSave<T>(string currentPath, FieldInfo field, T data)
         {
             IEnumerable<FieldInfo> fields = field.FieldType.GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
                 .Where(x => x.GetCustomAttribute<SerializeField>() != null && x.GetCustomAttribute<Storage>() != null);
@@ -222,7 +239,7 @@ namespace SilkTouch.Managers.Data
                 {
                     Helper.StorageSaveFunctions[item.GetCustomAttribute<Storage>().type](
                         currentPath + "/" + item.GetCustomAttribute<Storage>().Path,
-                        JsonUtility.ToJson(item.GetValue(data) ?? Activator.CreateInstance(item.FieldType)));
+                        SerializeStorageValue(item.FieldType, item.GetValue(data) ?? Activator.CreateInstance(item.FieldType)));
                 }
             }
 
@@ -252,7 +269,7 @@ namespace SilkTouch.Managers.Data
             OnAfterLoading();
         }
 
-        private static object MakeDifferentLoad(string currentPath, FieldInfo field)
+        private object MakeDifferentLoad(string currentPath, FieldInfo field)
         {
             object data = Activator.CreateInstance(field.FieldType);
             IEnumerable<FieldInfo> fields = field.FieldType.GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
@@ -270,7 +287,7 @@ namespace SilkTouch.Managers.Data
                         currentPath + "/" + item.GetCustomAttribute<Storage>().Path);
                     if (!string.IsNullOrEmpty(jsonValue))
                     {
-                        object insertingValue = JsonUtility.FromJson(jsonValue, item.FieldType);
+                        object insertingValue = DeserializeStorageValue(item.FieldType, jsonValue);
                         item.SetValue(data, insertingValue);
                     }
                 }
