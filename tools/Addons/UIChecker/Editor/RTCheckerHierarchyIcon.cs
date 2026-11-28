@@ -17,14 +17,14 @@ namespace SilkTouch.Tools.UIChecker
 
         static RTCheckerHierarchyIcon()
         {
-#if UNITY_6000_0_OR_NEWER
+#if UNITY_6000_6_OR_NEWER
             EditorApplication.hierarchyWindowItemByEntityIdOnGUI += OnHierarchyGUI;
 #else
             EditorApplication.hierarchyWindowItemOnGUI += OnHierarchyGUI;
 #endif
         }
 
-#if UNITY_6000_0_OR_NEWER
+#if UNITY_6000_6_OR_NEWER
         private static void OnHierarchyGUI(EntityId entityId, Rect selectionRect)
         {
             GameObject go = EditorUtility.EntityIdToObject(entityId) as GameObject;
