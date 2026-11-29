@@ -92,30 +92,23 @@ namespace SilkTouch.Managers
 
         /// <summary>
         /// Which game data the app starts with. Default data is used ONLY when nothing was loaded (no save yet).
-        /// Data that came from disk is never replaced, even if its <see cref="BaseGameData.isInit"/> is false
-        /// (e.g. a save written before that flag existed): it is marked as initialized and kept.
-        /// Format changes go through <see cref="BaseGameData.Version"/> / <see cref="SetupTo"/> instead.
+        /// Data that came from disk is always kept: whether it is usable was already decided while loading
+        /// (unreadable / empty / <see cref="BaseGameData.IsValid"/> = false -> load failed, the app never gets here).
+        /// Format changes go through <see cref="BaseGameData.Version"/> / <see cref="SetupTo"/>.
         /// </summary>
         public static BaseGameData ResolveStartupData(BaseGameData loaded, Func<BaseGameData> createDefault, out bool createdNew)
         {
-            if (loaded == null)
+            if (loaded != null)
             {
-                Debug.Log("[Data] No saved data yet, starting with default data.");
-                BaseGameData fresh = createDefault();
-                fresh.isInit = true;
-                fresh.AfterLoadingData();
-                createdNew = true;
-                return fresh;
+                createdNew = false;
+                return loaded;
             }
 
-            if (!loaded.isInit)
-            {
-                Debug.LogWarning("[Data] Loaded data has isInit = false; keeping it (marked as initialized) instead of replacing it with defaults.");
-                loaded.isInit = true;
-            }
-
-            createdNew = false;
-            return loaded;
+            Debug.Log("[Data] No saved data yet, starting with default data.");
+            BaseGameData fresh = createDefault();
+            fresh.AfterLoadingData();
+            createdNew = true;
+            return fresh;
         }
 
         public abstract void SetupTo(BaseGameData current, BaseGameData latestVersion, Action<BaseGameData> setup);

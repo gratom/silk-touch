@@ -49,7 +49,7 @@ namespace SilkTouch.Tools.ProjectDeployment
                 $"{SCRIPTABLES_FOLDER}/GameBalanceData.asset", out _);
 
             BaseGameDataScriptableWrapper wrapGameData = CreateOrLoadScriptable<BaseGameDataScriptableWrapper>(
-                $"{SCRIPTABLES_FOLDER}/WrapGameData.asset", out _, SetDefaultGameDataIsInit);
+                $"{SCRIPTABLES_FOLDER}/WrapGameData.asset", out _);
 
             LocalizationData localizationData = CreateOrLoadScriptable<LocalizationData>(
                 $"{SCRIPTABLES_FOLDER}/LocalizationData.asset", out _);
@@ -270,21 +270,6 @@ namespace SilkTouch.Tools.ProjectDeployment
 
             created.Add(path);
             return prefab.GetComponent(managerType);
-        }
-
-        private static void SetDefaultGameDataIsInit(BaseGameDataScriptableWrapper wrapper)
-        {
-            SerializedObject so = new SerializedObject(wrapper);
-            SerializedProperty defaultGameDataProp = so.FindProperty("defaultGameData");
-            SerializedProperty isInitProp = defaultGameDataProp?.FindPropertyRelative("isInit");
-            if (isInitProp == null)
-            {
-                errors.Add("WrapGameData: could not find 'defaultGameData.isInit' to set it to true.");
-                return;
-            }
-
-            isInitProp.boolValue = true;
-            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void WireStaticData(BaseStaticData staticData, BaseGameDataScriptableWrapper wrapGameData,

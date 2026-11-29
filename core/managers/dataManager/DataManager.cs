@@ -158,6 +158,11 @@ namespace SilkTouch.Managers.Data
                 try
                 {
                     LoadDynamicData();
+                    BaseGameData loaded = dynamicData.GameData;
+                    if (loaded != null && !loaded.IsValid(out string reason))
+                    {
+                        throw new DataLoadException(staticData.DynamicDataLocation, $"Saved data in '{staticData.DynamicDataLocation}' is not valid: {reason}.");
+                    }
                     LoadState = DataLoadState.Loaded;
                 }
                 catch (Exception e)
@@ -224,6 +229,17 @@ namespace SilkTouch.Managers.Data
             return JsonUtility.FromJson(serialized, fieldType);
         }
 
+        /// <summary>
+        /// Check of the raw saved text before it is deserialized. Default: game data must be a JSON object with fields
+        /// (<see cref="SavedContent.LooksLikeData"/>); other storages (settings...) are not checked.
+        /// Override if the project's serializer writes something else. False makes the load fail.
+        /// </summary>
+        protected virtual bool IsUsableSavedContent(Type fieldType, string serialized, out string reason)
+        {
+            reason = null;
+            return !typeof(BaseGameData).IsAssignableFrom(fieldType) || SavedContent.LooksLikeData(serialized, out reason);
+        }
+
         private void MakeDifferentSave<T>(string currentPath, FieldInfo field, T data)
         {
             IEnumerable<FieldInfo> fields = field.FieldType.GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
@@ -283,10 +299,14 @@ namespace SilkTouch.Managers.Data
                 }
                 else
                 {
-                    string jsonValue = Helper.StorageLoadFunctions[item.GetCustomAttribute<Storage>().type](
-                        currentPath + "/" + item.GetCustomAttribute<Storage>().Path);
+                    string location = currentPath + "/" + item.GetCustomAttribute<Storage>().Path;
+                    string jsonValue = Helper.StorageLoadFunctions[item.GetCustomAttribute<Storage>().type](location);
                     if (!string.IsNullOrEmpty(jsonValue))
                     {
+                        if (!IsUsableSavedContent(item.FieldType, jsonValue, out string reason))
+                        {
+                            throw new DataLoadException(location, $"Saved data '{location}' can't be used: {reason}.");
+                        }
                         object insertingValue = DeserializeStorageValue(item.FieldType, jsonValue);
                         item.SetValue(data, insertingValue);
                     }
