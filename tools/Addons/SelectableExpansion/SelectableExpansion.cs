@@ -40,11 +40,25 @@ namespace SilkTouch.Tools
         public UnityEvent OnStateSelected;
         public UnityEvent OnStateDisabled;
 
+        /// <summary>The last state the Selectable transitioned to (hover / press / select / disabled).</summary>
+        public SelectableState CurrentSelectableState { get; private set; }
+
+        /// <summary>
+        /// Hook for subclasses: called on every Selectable state transition, after the base transition
+        /// (color tint / sprite swap / animation) and before <see cref="ONStateChange"/> and the UnityEvents.
+        /// Note: Unity also calls it from OnEnable / OnValidate, so it can run in edit mode.
+        /// </summary>
+        protected virtual void OnSelectableStateChanged(SelectableState state, bool instant)
+        {
+        }
+
         protected override void DoStateTransition(SelectionState state, bool instant)
         {
             base.DoStateTransition(state, instant);
             SelectableState selectableState = (SelectableState)state;
-            ONStateChange?.Invoke((SelectableState)state);
+            CurrentSelectableState = selectableState;
+            OnSelectableStateChanged(selectableState, instant);
+            ONStateChange?.Invoke(selectableState);
             switch (selectableState)
             {
                 case SelectableState.Normal:
