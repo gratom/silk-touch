@@ -53,21 +53,28 @@ namespace SilkTouch.UI
             OnValidate();
         }
 
+        private static readonly Vector2 DEF_LANDSCAPE = new Vector2(1920, 1080);
+        private static readonly Vector2 DEF_PORTRAIT = new Vector2(1080, 1920);
+
         private void OnValidate()
         {
             if (canvas == null)
             {
-
                 canvas = GetComponent<Canvas>();
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 CanvasScaler scaler = GetComponent<CanvasScaler>();
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                if (scaler.referenceResolution != DEF_LANDSCAPE && scaler.referenceResolution != DEF_PORTRAIT)
+                {
+
 #if UNITY_ANDROID
-                scaler.referenceResolution = new Vector2(1080, 1920); //portrait Android
+                    scaler.referenceResolution = DEF_PORTRAIT; //portrait Android
 #endif
 #if UNITY_STANDALONE_WIN
-                scaler.referenceResolution = new Vector2(1920, 1080); //landscape for win
+                    scaler.referenceResolution = DEF_LANDSCAPE; //landscape for win
 #endif
+                }
+                
                 scaler.matchWidthOrHeight = 0.0f;
                 EditorUtility.SetDirty(gameObject);
             }

@@ -25,6 +25,11 @@ namespace SilkTouch.UI
 #if ENABLE_INPUT_SYSTEM
         [SerializeField] private InputActionAsset defaultUIActions;
 #endif
+#if UNITY_EDITOR
+        // Editor-only template for new windows created from the UIManager inspector.
+        // Never used at runtime and never pulled into builds.
+        [SerializeField] private GameObject defaultWindow;
+#endif
 #pragma warning restore
 
         private Dictionary<Type, BaseWindow> windowsDictionary = new Dictionary<Type, BaseWindow>();
@@ -63,9 +68,13 @@ namespace SilkTouch.UI
 
         private void InitDictionary()
         {
+            windowContainers.RemoveAll(window => window == null);
             foreach (BaseWindow window in windowContainers)
             {
-                windowsDictionary.Add(window.GetType(), window);
+                if (!windowsDictionary.TryAdd(window.GetType(), window))
+                {
+                    Debug.LogError($"Duplicate window of type {window.GetType().Name} in UIManager, ignoring {window.name}");
+                }
             }
         }
 
