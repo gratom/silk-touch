@@ -18,6 +18,22 @@ namespace SilkTouch.Tools
             Application.OpenURL(link);
         }
 
+        /// <summary>
+        /// A number typed by a person: "1,5" and "1.5" are both 1.5 whatever the device language is
+        /// (double.TryParse alone depends on the culture). No thousands separators, spaces around are ignored.
+        /// </summary>
+        public static bool TryParseNumber(this string text, out double value)
+        {
+            return double.TryParse((text ?? "").Trim().Replace(',', '.'),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value);
+        }
+
+        /// <summary><see cref="TryParseNumber"/>, or 0 when the text is not a number.</summary>
+        public static double GetDoubleOr0(this string text)
+        {
+            return text.TryParseNumber(out double value) ? value : 0d;
+        }
+
         public static string ToCrossed(this string s)
         {
             return $"<s>{s}</s>";
