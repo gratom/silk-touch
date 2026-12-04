@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEngine;
 
@@ -39,3 +40,4 @@ namespace SilkTouch.Tools.Textures.Editor
         }
     }
 }
+#endif

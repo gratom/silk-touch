@@ -50,5 +50,5 @@ namespace SilkTouch.Tools
         }
     }
     
-#endif
 }
+#endif
