@@ -11,6 +11,16 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
+// Unity 6000.6 deprecates the int InstanceID APIs used below (Object.GetInstanceID,
+// SerializedProperty.objectReferenceInstanceIDValue) in favor of the EntityId struct
+// (Object.GetEntityId, SerializedProperty.objectReferenceEntityIdValue). Alias the id type
+// so the rest of the file (older Unity versions included) is untouched.
+#if UNITY_6000_6_0
+using InstanceIdType = UnityEngine.EntityId;
+#else
+using InstanceIdType = System.Int32;
+#endif
+
 namespace SilkTouch.Tools.Converters
 {
     /// <summary>
@@ -272,7 +282,7 @@ namespace SilkTouch.Tools.Converters
         {
             Text[] texts = root.GetComponentsInChildren<Text>(true);
             Dictionary<Text, string> owned = FindControlOwnedTexts(root);
-            Dictionary<int, Text> byId = new Dictionary<int, Text>();
+            Dictionary<InstanceIdType, Text> byId = new Dictionary<InstanceIdType, Text>();
 
             foreach (Text t in texts)
             {
@@ -288,7 +298,7 @@ namespace SilkTouch.Tools.Converters
                     continue;
                 }
 
-                byId[t.GetInstanceID()] = t;
+                byId[IdOf(t)] = t;
                 report.toConvert.Add(where);
                 fonts.Add(t.font);
 
@@ -313,7 +323,7 @@ namespace SilkTouch.Tools.Converters
 
             foreach (Component component in root.GetComponentsInChildren<Component>(true))
             {
-                if (component == null || component is Transform || byId.ContainsKey(component.GetInstanceID()))
+                if (component == null || component is Transform || byId.ContainsKey(IdOf(component)))
                 {
                     continue;
                 }
@@ -326,7 +336,7 @@ namespace SilkTouch.Tools.Converters
                     {
                         continue;
                     }
-                    if (!byId.TryGetValue(p.objectReferenceInstanceIDValue, out Text target))
+                    if (!byId.TryGetValue(IdOf(p), out Text target))
                     {
                         continue;
                     }
@@ -523,6 +533,24 @@ namespace SilkTouch.Tools.Converters
         #endregion
 
         #region helpers
+
+        private static InstanceIdType IdOf(UnityEngine.Object obj)
+        {
+#if UNITY_6000_6_0
+            return obj.GetEntityId();
+#else
+            return obj.GetInstanceID();
+#endif
+        }
+
+        private static InstanceIdType IdOf(SerializedProperty p)
+        {
+#if UNITY_6000_6_0
+            return p.objectReferenceEntityIdValue;
+#else
+            return p.objectReferenceInstanceIDValue;
+#endif
+        }
 
         /// <summary>
         /// Texts that legacy controls need: InputField text / placeholder, Dropdown caption / item text and
